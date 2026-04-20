@@ -17,8 +17,13 @@
             --transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body { background-color: var(--bg-dark); color: #fff; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; padding: 20px; cursor: pointer; touch-action: manipulation; }
-        
+        body { 
+            background-color: var(--bg-dark); color: #fff; 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center; 
+            overflow-x: hidden; padding: 20px; cursor: pointer; touch-action: manipulation; 
+        }
+
         /* HEADER */
         header.nav-header { position: fixed; top: 0; left: 0; right: 0; z-index: 2000; padding: 12px 20px; display: flex; justify-content: center; pointer-events: none; }
         .nav-container { pointer-events: auto; display: flex; gap: 8px; padding: 10px 16px; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px; -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); flex-wrap: wrap; justify-content: center; max-width: 90vw; }
@@ -119,6 +124,9 @@
     </style>
 </head>
 <body onclick="forceStart()">
+
+    <!-- ELEMENTO AUDIO NATIVO (CRUCIAL PARA BRAVE/SAFARI) -->
+    <audio id="radioAudio" playsinline preload="none" style="display:none;"></audio>
 
     <header class="nav-header">
         <nav class="nav-container">
@@ -230,8 +238,9 @@
         ];
 
         let audioCtx, analyser, dataArray, source, panner, audioInitialized = false, isPlaying = false, currentSong = "";
-        const audio = new Audio(STREAM_URL);
-        audio.crossOrigin = "anonymous"; audio.preload = "auto";
+        const audio = document.getElementById('radioAudio');
+        audio.src = STREAM_URL;
+        audio.crossOrigin = "anonymous";
         const imgElement = document.getElementById('coverArt');
         const playIcons = document.querySelectorAll('.play-ico');
         const pauseIcons = document.querySelectorAll('.pause-ico');
@@ -240,20 +249,24 @@
         function safeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)); } catch(e) { return fallback; } }
         function safeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch(e) {} }
 
-        // === AUDIO & VISUALIZER ===
+        // === AUDIO & VISUALIZER (FIX BRAVE/SAFARI) ===
         let rafId = null;
         function initAudio() {
             if (audioInitialized) return;
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return console.warn("Web Audio API no soportado");
             audioCtx = new AC({ sampleRate: 44100 });
-            analyser = audioCtx.createAnalyser(); source = audioCtx.createMediaElementSource(audio);
-            panner = audioCtx.createStereoPanner(); source.connect(panner).connect(analyser).connect(audioCtx.destination);
-            analyser.fftSize = 512; dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser = audioCtx.createAnalyser(); 
+            source = audioCtx.createMediaElementSource(audio);
+            panner = audioCtx.createStereoPanner(); 
+            source.connect(panner).connect(analyser).connect(audioCtx.destination);
+            analyser.fftSize = 512; 
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
             audioInitialized = true;
         }
+
         function renderRTA() {
-            if (!isPlaying || document.hidden) return; // Pausa en pestañas ocultas
+            if (!isPlaying || document.hidden) { if(rafId) cancelAnimationFrame(rafId); return; }
             rafId = requestAnimationFrame(renderRTA);
             const c = document.getElementById('visualizer');
             if (!c) return;
@@ -264,17 +277,45 @@
             let x=0; const w = (c.width / dataArray.length) * 1.5;
             for(let i=0;i<dataArray.length;i++){ const h = (dataArray[i]/255)*c.height*0.95; ctx.fillStyle = `rgba(127,255,0,${dataArray[i]/400+0.1})`; ctx.fillRect(x, c.height-h, w, h); x += w+1; }
         }
+
         function forceStart() { if(!isPlaying){togglePlay(); document.body.onclick=null;} }
+        
         function togglePlay() {
-            initAudio(); if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
-            if(isPlaying){ audio.pause(); isPlaying=false; }
-            else { 
-                const p = audio.play(); 
-                if(p && p.catch) p.catch(()=>console.log("Esperando interacción")); 
-                isPlaying = true; updateUI(); renderRTA(); 
+            initAudio();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+            } else {
+                // FIX BRAVE: Play directo + manejo de NotAllowedError + MediaSession
+                const p = audio.play();
+                if (p && p.then) {
+                    p.then(() => {
+                        isPlaying = true;
+                        updateUI();
+                        renderRTA();
+                        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+                    }).catch(err => {
+                        console.warn("Autoplay bloqueado:", err.name);
+                        // Fallback para Brave/Chrome estrictos
+                        if (err.name === 'NotAllowedError' || err.name === 'AbortError') {
+                            audio.muted = true;
+                            audio.play().then(() => {
+                                audio.muted = false;
+                                isPlaying = true;
+                                updateUI();
+                                renderRTA();
+                                if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+                            }).catch(() => {});
+                        }
+                    });
+                }
             }
             updateUI();
         }
+
         function updateUI() {
             document.getElementById('mainContainer').classList.toggle('playing', isPlaying);
             playIcons.forEach(i=>i.classList.toggle('hidden', isPlaying));
@@ -283,7 +324,7 @@
             if(!isPlaying && rafId) cancelAnimationFrame(rafId);
         }
 
-        // === METADATA (10s) ===
+        // === METADATA (ACTUALIZACIÓN CADA 10 SEGUNDOS) ===
         async function fetchMetadata() {
             try {
                 const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(META_URL)}`);
@@ -298,6 +339,11 @@
                     if(!cover || cover.includes("no-cover")) cover = await searchCover(artist, title);
                     updateCover(cover);
                     if(isPlaying) showSongNotification(title, artist, cover);
+                    
+                    // Actualizar MediaSession
+                    if ('mediaSession' in navigator) {
+                        navigator.mediaSession.metadata = new MediaMetadata({ title, artist, artwork: [{src: cover || DEFAULT_COVER, sizes:'512x512'}] });
+                    }
                 }
             } catch(e){}
         }
@@ -335,7 +381,7 @@
             } catch(err) { console.warn('RSS error:', err); if(cached) renderNews(cached.items); else container.innerHTML = `<div class="error-news">⚠️ No se pudo cargar el RSS.</div>`; }
         }
 
-        // === VIDEOS PERUANOS ===
+        // === VIDEOS PERUANOS (AUTO UPDATE CADA 10 MIN) ===
         function shuffleArray(array) { const a = [...array]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
         function renderPeruvianVideos() {
             const container = document.getElementById('videosContainer');
@@ -395,7 +441,7 @@
         }
         if(btnNotify) btnNotify.addEventListener('click', e => { e.stopPropagation(); requestNotifyPermission(); });
 
-        // === LOCUTORES: EN VIVO ===
+        // === LOCUTORES: EN VIVO SYSTEM ===
         function updateOnAirStatus() {
             const currentMinutes = new Date().getHours() * 60 + new Date().getMinutes();
             document.querySelectorAll('.locutor-card').forEach(card => {
@@ -429,7 +475,7 @@
         
         document.getElementById('btnMaster').addEventListener('click', e=>{e.stopPropagation();togglePlay()});
         document.getElementById('btnMini').addEventListener('click', e=>{e.stopPropagation();togglePlay()});
-        setInterval(fetchMetadata, 10000);
+        setInterval(fetchMetadata, 10000); // METADATOS CADA 10 SEGUNDOS
     </script>
 </body>
 </html>
