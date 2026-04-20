@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#08080a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="color-scheme" content="dark">
+    <title>Radio Premium | Auto-Link Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono:wght@300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #7FFF00; --accent-glow: rgba(127, 255, 0, 0.4); --bg-dark: #08080a;
+            --glass: rgba(255, 255, 255, 0.03); --glass-border: rgba(255, 255, 255, 0.08);
+            --transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: #fff; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; padding: 20px; cursor: pointer; touch-action: manipulation; }
+        
+        /* HEADER */
+        header.nav-header { position: fixed; top: 0; left: 0; right: 0; z-index: 2000; padding: 12px 20px; display: flex; justify-content: center; pointer-events: none; }
+        .nav-container { pointer-events: auto; display: flex; gap: 8px; padding: 10px 16px; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px; -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); flex-wrap: wrap; justify-content: center; max-width: 90vw; }
+        .nav-link { color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 8px 14px; border-radius: 10px; transition: var(--transition); white-space: nowrap; position: relative; -webkit-tap-highlight-color: transparent; }
+        .nav-link:hover, .nav-link.active { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent-glow); }
+        .nav-link::after { content: ''; position: absolute; bottom: -4px; left: 50%; width: 0; height: 2px; background: var(--accent); transition: var(--transition); transform: translateX(-50%); border-radius: 2px; }
+        .nav-link:hover::after, .nav-link.active::after { width: 70%; }
+        @media (max-width: 600px) { .nav-container { gap: 4px; padding: 8px 12px; } .nav-link { font-size: 0.75rem; padding: 6px 10px; } }
+
+        /* SECTIONS */
+        .section { display: none; width: 100%; max-width: 1200px; padding: 100px 20px 120px; animation: fadeIn 0.4s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section-title { font-size: 2rem; margin-bottom: 30px; text-align: center; background: linear-gradient(135deg, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap; }
+        .last-update { font-size: 0.85rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-weight: 300; }
+
+        .slides-grid, .news-grid, .videos-grid { display: grid; gap: 20px; }
+        .slides-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+        .news-grid { grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); }
+        .videos-grid { grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); }
+
+        .slide-card, .news-card, .video-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; overflow: hidden; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: var(--transition); }
+        .slide-card:hover, .news-card:hover, .video-card:hover { transform: translateY(-5px); box-shadow: 0 10px 40px var(--accent-glow); border-color: var(--accent); }
+        .slide-card img, .news-image { width: 100%; height: 200px; object-fit: cover; background: #111; }
+        .slide-card-content, .video-info, .news-card > div { padding: 20px; }
+        .slide-card h3, .video-info h3 { color: var(--accent); margin-bottom: 10px; }
+        .news-card { cursor: pointer; position: relative; }
+        .news-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--accent), transparent); opacity: 0; transition: var(--transition); }
+        .news-card:hover::before { opacity: 1; }
+        .news-date { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin-bottom: 10px; }
+        .news-card h3 { margin-bottom: 15px; font-size: 1.2rem; line-height: 1.3; color: #fff; }
+        .news-card p { color: #aaa; line-height: 1.6; font-size: 0.95rem; }
+        .news-source { display: inline-block; margin-top: 15px; padding: 5px 12px; background: rgba(127, 255, 0, 0.1); border: 1px solid var(--accent); border-radius: 20px; color: var(--accent); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .loading-news, .error-news { text-align: center; padding: 40px 20px; color: #888; }
+        .loading-spinner { width: 40px; height: 40px; border: 3px solid var(--glass-border); border-top-color: var(--accent); border-radius: 50%; margin: 0 auto 15px; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .refresh-btn { display: block; margin: 30px auto 0; padding: 12px 30px; background: var(--glass); border: 1px solid var(--accent); color: var(--accent); border-radius: 25px; cursor: pointer; font-family: 'Inter', sans-serif; font-weight: 600; transition: var(--transition); -webkit-tap-highlight-color: transparent; }
+        .refresh-btn:hover { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent-glow); }
+
+        /* VIDEO */
+        .video-wrapper { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; background: #111; }
+        .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        .video-thumb { position: relative; padding-bottom: 56.25%; height: 0; background-size: cover; background-position: center; cursor: pointer; transition: var(--transition); }
+        .video-thumb::after { content: '▶'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60px; height: 60px; background: rgba(0,0,0,0.7); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 24px; transition: var(--transition); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border: 1px solid var(--glass-border); }
+        .video-thumb:hover { transform: scale(1.02); }
+        .video-thumb:hover::after { background: var(--accent); color: #000; transform: translate(-50%, -50%) scale(1.1); }
+
+        /* LOCUTORES */
+        .locutores-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; }
+        .locutor-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; padding: 30px; text-align: center; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: var(--transition); position: relative; }
+        .locutor-card:hover { transform: scale(1.05); box-shadow: 0 10px 40px var(--accent-glow); }
+        .locutor-card.on-air { border-color: #ff3333; box-shadow: 0 0 25px rgba(255, 51, 51, 0.3); }
+        .locutor-img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; margin-bottom: 20px; border: 3px solid var(--accent); box-shadow: 0 0 20px var(--accent-glow); background: #111; }
+        .locutor-card h3 { color: #fff; margin-bottom: 5px; }
+        .locutor-role { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; margin-bottom: 15px; }
+        .locutor-card p { color: #888; font-size: 0.9rem; line-height: 1.5; }
+        .social-links { margin-top: 15px; display: flex; justify-content: center; gap: 10px; }
+        .social-icon { width: 35px; height: 35px; border-radius: 50%; background: var(--glass); border: 1px solid var(--glass-border); display: flex; align-items: center; justify-content: center; transition: var(--transition); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .social-icon:hover { background: var(--accent); border-color: var(--accent); transform: translateY(-3px); }
+
+        .on-air-badge { position: absolute; top: 12px; right: 12px; background: #ff1a1a; color: #fff; font-size: 0.7rem; font-weight: 800; padding: 5px 10px; border-radius: 20px; box-shadow: 0 0 10px #ff1a1a; display: none; z-index: 5; animation: pulse-red 1.5s ease-in-out infinite; }
+        .locutor-card.on-air .on-air-badge { display: flex; align-items: center; gap: 6px; }
+        .on-air-dot { width: 8px; height: 8px; background: #fff; border-radius: 50%; }
+        @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 8px #ff1a1a; transform: scale(1); } 50% { box-shadow: 0 0 18px #ff1a1a, 0 0 25px rgba(255,26,26,0.6); transform: scale(1.05); } }
+
+        /* PLAYER */
+        .main-player { position: relative; z-index: 2; display: flex; align-items: center; gap: clamp(15px, 4vw, 30px); width: 100%; max-width: 600px; padding: clamp(20px, 5vw, 40px); background: var(--glass); border: 1px solid var(--glass-border); border-radius: 40px; -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); margin: 100px auto; }
+        .cover-wrapper { position: relative; width: clamp(100px, 30vw, 180px); aspect-ratio: 1/1; flex-shrink: 0; }
+        .cover-art { width: 100%; height: 100%; object-fit: cover; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid var(--glass-border); transition: opacity 0.6s ease, transform 0.4s ease; }
+        .playing .cover-art { transform: scale(1.05); border-color: var(--accent); box-shadow: 0 0 30px var(--accent-glow); }
+        .content-right { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 15px; }
+        .title { font-size: clamp(1rem, 4vw, 1.4rem); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .artist { font-family: 'JetBrains Mono', monospace; color: var(--accent); text-transform: uppercase; font-size: clamp(0.6rem, 2vw, 0.75rem); letter-spacing: 2px; }
+        .btn-master { width: 60px; height: 60px; border-radius: 50%; border: none; background: #fff; color: #000; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: var(--transition); -webkit-tap-highlight-color: transparent; }
+
+        /* FLOATING BAR */
+        .floating-bar { position: fixed; bottom: 20px; width: 95%; max-width: 1200px; height: 70px; background: rgba(10, 10, 12, 0.9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 20px; display: flex; align-items: center; padding: 0 15px; z-index: 1000; overflow: hidden; }
+        #visualizer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.8; }
+        .marquee-box { flex-grow: 1; margin: 0 15px; overflow: hidden; white-space: nowrap; }
+        .marquee-text { display: inline-block; font-size: 0.85rem; animation: scroll-left 20s linear infinite; }
+        @keyframes scroll-left { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        .btn-mini { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+        .btn-mini.secondary { background: transparent; border: 1px solid var(--glass-border); margin-left: 10px; }
+        .icon { width: 30px; height: 30px; fill: currentColor; }
+        .hidden { display: none; }
+
+        /* TOAST */
+        .toast-notification { position: fixed; top: 90px; left: 50%; z-index: 3000; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(15, 15, 20, 0.95); border: 1px solid var(--glass-border); border-radius: 16px; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform: translate(-50%, -120%); transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.4s ease; max-width: 340px; pointer-events: none; opacity: 0; }
+        .toast-notification.show { transform: translate(-50%, 0); opacity: 1; }
+        .toast-notification img { width: 50px; height: 50px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+        .toast-text { display: flex; flex-direction: column; overflow: hidden; }
+        .toast-text strong { color: #fff; font-size: 0.9rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .toast-text span { color: var(--accent); font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; }
+
+        .video-update-info { text-align: center; margin-bottom: 20px; font-size: 0.85rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+
+        @media (max-width: 768px) { .news-grid, .videos-grid { grid-template-columns: 1fr; } .section { padding: 90px 15px 120px; } .section-title { font-size: 1.5rem; flex-direction: column; gap: 10px; } .toast-notification { max-width: 90vw; top: 100px; } }
+    </style>
+</head>
+<body onclick="forceStart()">
+
+    <header class="nav-header">
+        <nav class="nav-container">
+            <a href="#inicio" class="nav-link active" data-section="inicio">Inicio</a>
+            <a href="#slides" class="nav-link" data-section="slides">Slides</a>
+            <a href="#noticias" class="nav-link" data-section="noticias">Noticias</a>
+            <a href="#videos" class="nav-link" data-section="videos">Videos</a>
+            <a href="#locutores" class="nav-link" data-section="locutores">Locutores</a>
+        </nav>
+    </header>
+
+    <section id="inicio" class="section active">
+        <main class="main-player" id="mainContainer">
+            <div class="cover-wrapper"><img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=60&w=400" alt="Art" id="coverArt" class="cover-art" loading="lazy"></div>
+            <div class="content-right">
+                <div><h1 class="title" id="title">Sintonizando...</h1><p class="artist" id="artist">Auto-Play Activado</p></div>
+                <button class="btn-master" id="btnMaster"><svg class="icon play-ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="icon pause-ico hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button>
+            </div>
+        </main>
+    </section>
+
+    <section id="slides" class="section">
+        <h2 class="section-title">📸 Slides Destacados</h2>
+        <div class="slides-grid">
+            <div class="slide-card"><img src="https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=60&w=400" alt="1" loading="lazy"><div class="slide-card-content"><h3>Concierto en Vivo</h3><p>Transmisión especial desde el estadio nacional.</p></div></div>
+            <div class="slide-card"><img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=60&w=400" alt="2" loading="lazy"><div class="slide-card-content"><h3>Estudio Pro</h3><p>Instalaciones de última generación.</p></div></div>
+            <div class="slide-card"><img src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?q=60&w=400" alt="3" loading="lazy"><div class="slide-card-content"><h3>Festival 2026</h3><p>Los mejores momentos del evento del año.</p></div></div>
+            <div class="slide-card"><img src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=60&w=400" alt="4" loading="lazy"><div class="slide-card-content"><h3>Entrevistas</h3><p>Charlas exclusivas con artistas top.</p></div></div>
+            <div class="slide-card"><img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=60&w=400" alt="5" loading="lazy"><div class="slide-card-content"><h3>DJ Sessions</h3><p>Sesiones electrónicas en vivo.</p></div></div>
+            <div class="slide-card"><img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=60&w=400" alt="6" loading="lazy"><div class="slide-card-content"><h3>Premios Radio</h3><p>Galardón a los mejores del año.</p></div></div>
+        </div>
+    </section>
+
+    <section id="noticias" class="section">
+        <h2 class="section-title">📰 Últimas Noticias <span class="last-update" id="lastUpdate"></span></h2>
+        <div class="news-grid" id="newsContainer"><div class="loading-news"><div class="loading-spinner"></div><p>Cargando noticias...</p></div></div>
+        <button class="refresh-btn" onclick="fetchRSSNews(event)">🔄 Actualizar Noticias</button>
+    </section>
+
+    <section id="videos" class="section">
+        <h2 class="section-title">🎵 Videos Destacados - Música Peruana</h2>
+        <div class="video-update-info">🔄 Se actualiza automáticamente cada 10 minutos | Última: <span id="videoLastUpdate">-</span></div>
+        <div class="videos-grid" id="videosContainer"></div>
+    </section>
+
+    <section id="locutores" class="section">
+        <h2 class="section-title">🎙️ Nuestro Equipo</h2>
+        <div class="locutores-grid">
+            <div class="locutor-card" data-start="06:00" data-end="10:00"><div class="on-air-badge"><div class="on-air-dot"></div>EN VIVO</div><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=60&w=400" class="locutor-img" loading="lazy"><h3>Carlos Mendoza</h3><div class="locutor-role">06:00 - 10:00 | Despierta con Energía</div><p>15 años en radio. Conduce el programa matutino más escuchado.</p><div class="social-links"><div class="social-icon">📘</div><div class="social-icon">📸</div><div class="social-icon">🐦</div></div></div>
+            <div class="locutor-card" data-start="10:00" data-end="14:00"><div class="on-air-badge"><div class="on-air-dot"></div>EN VIVO</div><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=60&w=400" class="locutor-img" loading="lazy"><h3>Ana Lucía Ramírez</h3><div class="locutor-role">10:00 - 14:00 | Mañanas Musicales</div><p>Voz característica. Especialista en música latina y entrevistas.</p><div class="social-links"><div class="social-icon">📘</div><div class="social-icon">📸</div><div class="social-icon">🐦</div></div></div>
+            <div class="locutor-card" data-start="14:00" data-end="18:00"><div class="on-air-badge"><div class="on-air-dot"></div>EN VIVO</div><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=60&w=400" class="locutor-img" loading="lazy"><h3>Roberto "Beto" Silva</h3><div class="locutor-role">14:00 - 18:00 | Tarde de Hits</div><p>Experto en tendencias. Conduce los bloques más dinámicos de la tarde.</p><div class="social-links"><div class="social-icon">📘</div><div class="social-icon">📸</div><div class="social-icon">🐦</div></div></div>
+            <div class="locutor-card" data-start="18:00" data-end="22:00"><div class="on-air-badge"><div class="on-air-dot"></div>EN VIVO</div><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=60&w=400" class="locutor-img" loading="lazy"><h3>María F. López</h3><div class="locutor-role">18:00 - 22:00 | Noticias y Cultura</div><p>Periodista musical. Cubre eventos nacionales e internacionales.</p><div class="social-links"><div class="social-icon">📘</div><div class="social-icon">📸</div><div class="social-icon">🐦</div></div></div>
+            <div class="locutor-card" data-start="22:00" data-end="02:00"><div class="on-air-badge"><div class="on-air-dot"></div>EN VIVO</div><img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=60&w=400" class="locutor-img" loading="lazy"><h3>Diego Martínez</h3><div class="locutor-role">22:00 - 02:00 | Noche de Rock</div><p>Especialista en rock y metal. El más escuchado en su franja horaria.</p><div class="social-links"><div class="social-icon">📘</div><div class="social-icon">📸</div><div class="social-icon">🐦</div></div></div>
+            <div class="locutor-card" data-start="02:00" data-end="06:00"><div class="on-air-badge"><div class="on-air-dot"></div>EN VIVO</div><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=60&w=400" class="locutor-img" loading="lazy"><h3>Valentina Torres</h3><div class="locutor-role">02:00 - 06:00 | Programación Nocturna</div><p>Coordina producción y selects musicales para la madrugada.</p><div class="social-links"><div class="social-icon">📘</div><div class="social-icon">📸</div><div class="social-icon">🐦</div></div></div>
+        </div>
+    </section>
+
+    <div class="floating-bar">
+        <canvas id="visualizer"></canvas>
+        <div class="marquee-box"><span class="marquee-text" id="marquee">Esperando interacción para iniciar streaming...</span></div>
+        <button class="btn-mini secondary" id="btnNotify" title="Notificaciones de canciones">
+            <svg style="width:20px;height:20px;fill:var(--accent)" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        </button>
+        <button class="btn-mini" id="btnMini">
+            <svg style="width:20px;height:20px;fill:#000" class="play-ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg style="width:20px;height:20px;fill:#000" class="pause-ico hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+    </div>
+
+    <script>
+        // === CONFIG ===
+        const STREAM_URL = 'https://sonic.dattassd.com/8132/stream';
+        const META_URL = 'https://sonic.dattassd.com/cp/get_info.php?p=8132';
+        const DEFAULT_COVER = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=60&w=400';
+        const RSS2JSON_API = 'https://api.rss2json.com/v1/api.json?rss_url=';
+        const RSS_FEED = 'https://peru21.pe/feed/';
+        const CACHE_KEY = 'radio_premium_news';
+        const CACHE_TIME = 15 * 60 * 1000;
+        
+        const PERUVIAN_MUSIC = [
+            { id: 'iOe0ZJwJmJE', title: 'El Ritmo No Se Detiene', artist: 'Grupo 5', genre: 'Cumbia' },
+            { id: 'p45K9lLXzK8', title: 'Amor de Colegio', artist: 'Corazón Serrano', genre: 'Cumbia' },
+            { id: 'mWRsgZuwf_8', title: 'Enamórate', artist: 'Grupo 5', genre: 'Cumbia' },
+            { id: 'kJQP7kiw5Fk', title: 'Despacito', artist: 'Luis Fonsi', genre: 'Reggaetón' },
+            { id: '5jKZ9KGtee0', title: 'Mi Gente', artist: 'J Balvin', genre: 'Reggaetón' },
+            { id: 'lWA2pjMjpBs', title: 'Rojo', artist: 'J Balvin', genre: 'Reggaetón' },
+            { id: 'ixkoVwKQaJg', title: 'Bailando', artist: 'Enrique Iglesias', genre: 'Pop Latino' },
+            { id: 'k2qgadSvNyU', title: 'Dura', artist: 'Daddy Yankee', genre: 'Reggaetón' },
+            { id: 'R3jqJOdkM4E', title: 'Felices los 4', artist: 'Maluma', genre: 'Reggaetón' },
+            { id: 'p7bfOZek9t4', title: 'Chantaje', artist: 'Shakira', genre: 'Pop Latino' },
+            { id: '60ItHLz5WEA', title: 'Faded', artist: 'Alan Walker', genre: 'Electrónica' },
+            { id: 'fLexgOxsZu0', title: 'The Nights', artist: 'Avicii', genre: 'EDM' },
+            { id: 'gCYcHz2k5x0', title: 'Believer', artist: 'Imagine Dragons', genre: 'Rock Alternativo' },
+            { id: '7wtfhZwyrcc', title: 'Whatever It Takes', artist: 'Imagine Dragons', genre: 'Rock' },
+            { id: '5qap5aO4i9A', title: 'lofi hip hop radio', artist: 'Lofi Girl', genre: 'Lofi' },
+            { id: 'jfKfPfyJRdk', title: 'lofi hip hop radio 2', artist: 'Lofi Girl', genre: 'Lofi' },
+            { id: 'lTRiuFIWV54', title: 'Despacito Remix', artist: 'Luis Fonsi', genre: 'Reggaetón' },
+            { id: 'DiD0DWFeVQk', title: 'Mi Niña Bonita', artist: 'Chino & Nacho', genre: 'Reggaetón' },
+            { id: 'kTlv5_Bs8aw', title: 'Bailando', artist: 'Paradisio', genre: 'Dance' },
+            { id: 'hLQl3WQQoQ0', title: 'Someone Like You', artist: 'Adele', genre: 'Pop' },
+            { id: 'nfWlot6h_JM', title: 'Shake It Off', artist: 'Taylor Swift', genre: 'Pop' },
+            { id: 'e-ORhEE9VVg', title: 'Blank Space', artist: 'Taylor Swift', genre: 'Pop' },
+            { id: 'WA4iX5D9Z64', title: 'The Monster', artist: 'Eminem', genre: 'Hip Hop' },
+            { id: '_Yhyp-_hX2s', title: 'Lose Yourself', artist: 'Eminem', genre: 'Hip Hop' },
+            { id: '0HDdjwpPM3Y', title: 'Applause', artist: 'Lady Gaga', genre: 'Pop' },
+            { id: 'bo_efYhYU2A', title: 'Poker Face', artist: 'Lady Gaga', genre: 'Pop' },
+            { id: '09R8_2nJtjg', title: 'Sugar', artist: 'Maroon 5', genre: 'Pop' },
+            { id: '8EJ3zbKTWQ8', title: 'La Copa de la Vida', artist: 'Ricky Martin', genre: 'Pop Latino' }
+        ];
+
+        let audioCtx, analyser, dataArray, source, panner, audioInitialized = false, isPlaying = false, currentSong = "";
+        const audio = new Audio(STREAM_URL);
+        audio.crossOrigin = "anonymous"; audio.preload = "auto";
+        const imgElement = document.getElementById('coverArt');
+        const playIcons = document.querySelectorAll('.play-ico');
+        const pauseIcons = document.querySelectorAll('.pause-ico');
+
+        // === SAFE STORAGE (Evita errores en Safari Private/Corporate) ===
+        function safeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)); } catch(e) { return fallback; } }
+        function safeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch(e) {} }
+
+        // === AUDIO & VISUALIZER ===
+        let rafId = null;
+        function initAudio() {
+            if (audioInitialized) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return console.warn("Web Audio API no soportado");
+            audioCtx = new AC({ sampleRate: 44100 });
+            analyser = audioCtx.createAnalyser(); source = audioCtx.createMediaElementSource(audio);
+            panner = audioCtx.createStereoPanner(); source.connect(panner).connect(analyser).connect(audioCtx.destination);
+            analyser.fftSize = 512; dataArray = new Uint8Array(analyser.frequencyBinCount);
+            audioInitialized = true;
+        }
+        function renderRTA() {
+            if (!isPlaying || document.hidden) return; // Pausa en pestañas ocultas
+            rafId = requestAnimationFrame(renderRTA);
+            const c = document.getElementById('visualizer');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            c.width = c.offsetWidth; c.height = c.offsetHeight;
+            analyser.getByteFrequencyData(dataArray);
+            ctx.clearRect(0,0,c.width,c.height);
+            let x=0; const w = (c.width / dataArray.length) * 1.5;
+            for(let i=0;i<dataArray.length;i++){ const h = (dataArray[i]/255)*c.height*0.95; ctx.fillStyle = `rgba(127,255,0,${dataArray[i]/400+0.1})`; ctx.fillRect(x, c.height-h, w, h); x += w+1; }
+        }
+        function forceStart() { if(!isPlaying){togglePlay(); document.body.onclick=null;} }
+        function togglePlay() {
+            initAudio(); if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+            if(isPlaying){ audio.pause(); isPlaying=false; }
+            else { 
+                const p = audio.play(); 
+                if(p && p.catch) p.catch(()=>console.log("Esperando interacción")); 
+                isPlaying = true; updateUI(); renderRTA(); 
+            }
+            updateUI();
+        }
+        function updateUI() {
+            document.getElementById('mainContainer').classList.toggle('playing', isPlaying);
+            playIcons.forEach(i=>i.classList.toggle('hidden', isPlaying));
+            pauseIcons.forEach(i=>i.classList.toggle('hidden', !isPlaying));
+            document.getElementById('btnMini').style.background = isPlaying ? '#fff' : 'var(--accent)';
+            if(!isPlaying && rafId) cancelAnimationFrame(rafId);
+        }
+
+        // === METADATA (10s) ===
+        async function fetchMetadata() {
+            try {
+                const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(META_URL)}`);
+                const d = JSON.parse((await r.json()).contents);
+                const title = d.title || "Radio Live", artist = d.artist || "SonicPanel";
+                if(currentSong !== `${title}-${artist}`) {
+                    currentSong = `${title}-${artist}`;
+                    document.getElementById('title').textContent = title;
+                    document.getElementById('artist').textContent = artist;
+                    document.getElementById('marquee').textContent = `${title.toUpperCase()} — ${artist.toUpperCase()} • STEREO ON •`;
+                    let cover = d.art;
+                    if(!cover || cover.includes("no-cover")) cover = await searchCover(artist, title);
+                    updateCover(cover);
+                    if(isPlaying) showSongNotification(title, artist, cover);
+                }
+            } catch(e){}
+        }
+        async function searchCover(a,t) {
+            try { const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(`https://itunes.apple.com/search?term=${encodeURIComponent(a+' '+t)}&media=music&limit=1`)}`); const d = JSON.parse((await r.json()).contents); if(d.resultCount>0) return d.results[0].artworkUrl100.replace('100x100bb','600x600bb'); }catch(e){} return DEFAULT_COVER;
+        }
+        function updateCover(url) { imgElement.style.opacity='0'; setTimeout(()=>{imgElement.src=url; imgElement.onload=()=>imgElement.style.opacity='1';},600); }
+
+        // === NEWS ===
+        function renderNews(items) {
+            const container = document.getElementById('newsContainer');
+            document.getElementById('lastUpdate').textContent = `Actualizado: ${new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}`;
+            container.innerHTML = '';
+            items.slice(0,9).forEach(n => {
+                const card = document.createElement('article'); card.className = 'news-card';
+                card.innerHTML = `<img src="${n.image || 'https://images.unsplash.com/photo-1504711434969-e33886168f7c?q=60&w=400'}" alt="img" class="news-image" onerror="this.src='https://images.unsplash.com/photo-1504711434969-e33886168f7c?q=60&w=400'" loading="lazy"><div class="news-date">🕐 ${n.pubDate}</div><h3>${n.title}</h3><p>${n.description}</p><span class="news-source">Perú21</span>`;
+                card.onclick = e => { e.stopPropagation(); window.open(n.link, '_blank', 'noopener,noreferrer'); };
+                container.appendChild(card);
+            });
+        }
+        async function fetchRSSNews(e) {
+            if(e) e.stopPropagation();
+            const container = document.getElementById('newsContainer');
+            const cached = safeGet(CACHE_KEY);
+            if(cached && Date.now() - cached.ts < CACHE_TIME) { renderNews(cached.items); return; }
+            container.innerHTML = `<div class="loading-news"><div class="loading-spinner"></div><p>Consultando RSS...</p></div>`;
+            try {
+                const ctrl = new AbortController(); const tid = setTimeout(()=>ctrl.abort(), 3000);
+                const res = await fetch(`${RSS2JSON_API}${encodeURIComponent(RSS_FEED)}`, {signal: ctrl.signal}); clearTimeout(tid);
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json(); if(data.status !== 'ok' || !data.items) throw new Error('Sin items');
+                const items = data.items.map(i => { const d=new Date(i.pubDate); const h=Math.floor((Date.now()-d)/3600000); return { title: i.title, link: i.link, image: i.enclosure?.link || i.thumbnail, description: i.description.replace(/<[^>]*>/g,'').substring(0,120)+'...', pubDate: h<1?'Hace <1h':h<24?`Hace ${h}h`:d.toLocaleDateString('es-PE') }; });
+                safeSet(CACHE_KEY, {ts: Date.now(), items});
+                renderNews(items);
+            } catch(err) { console.warn('RSS error:', err); if(cached) renderNews(cached.items); else container.innerHTML = `<div class="error-news">⚠️ No se pudo cargar el RSS.</div>`; }
+        }
+
+        // === VIDEOS PERUANOS ===
+        function shuffleArray(array) { const a = [...array]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+        function renderPeruvianVideos() {
+            const container = document.getElementById('videosContainer');
+            const selected = shuffleArray(PERUVIAN_MUSIC).slice(0, 6);
+            container.innerHTML = '';
+            selected.forEach(video => {
+                const card = document.createElement('div'); card.className = 'video-card';
+                card.innerHTML = `<div class="video-thumb" style="background-image:url('https://img.youtube.com/vi/${video.id}/hqdefault.jpg')" data-id="${video.id}"></div><div class="video-info"><h3>${video.title}</h3><p>${video.artist} • ${video.genre}</p></div>`;
+                container.appendChild(card);
+            });
+            document.querySelectorAll('.video-thumb').forEach(thumb => {
+                thumb.addEventListener('click', function(e) { 
+                    e.stopPropagation(); 
+                    this.innerHTML = `<iframe src="https://www.youtube.com/embed/${this.dataset.id}?autoplay=1&rel=0" allowfullscreen loading="lazy" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"></iframe>`; 
+                    this.classList.remove('video-thumb'); this.classList.add('video-wrapper'); 
+                });
+            });
+            document.getElementById('videoLastUpdate').textContent = new Date().toLocaleTimeString('es-PE', {hour:'2-digit', minute:'2-digit'});
+            safeSet('peruvian_videos_cache', {ts: Date.now(), videos: selected});
+        }
+        function loadVideosFromCache() {
+            const cached = safeGet('peruvian_videos_cache');
+            if (cached && Date.now() - cached.ts < 600000) {
+                const container = document.getElementById('videosContainer');
+                container.innerHTML = '';
+                cached.videos.forEach(video => {
+                    const card = document.createElement('div'); card.className = 'video-card';
+                    card.innerHTML = `<div class="video-thumb" style="background-image:url('https://img.youtube.com/vi/${video.id}/hqdefault.jpg')" data-id="${video.id}"></div><div class="video-info"><h3>${video.title}</h3><p>${video.artist} • ${video.genre}</p></div>`;
+                    container.appendChild(card);
+                });
+                document.getElementById('videoLastUpdate').textContent = new Date(cached.ts).toLocaleTimeString('es-PE', {hour:'2-digit', minute:'2-digit'});
+                document.querySelectorAll('.video-thumb').forEach(thumb => { 
+                    thumb.addEventListener('click', function(e) { e.stopPropagation(); this.innerHTML = `<iframe src="https://www.youtube.com/embed/${this.dataset.id}?autoplay=1&rel=0" allowfullscreen loading="lazy" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"></iframe>`; this.classList.remove('video-thumb'); this.classList.add('video-wrapper'); }); 
+                });
+                return true;
+            }
+            return false;
+        }
+
+        // === NOTIFICATIONS ===
+        let notificationsEnabled = localStorage.getItem('notify_enabled') === 'true';
+        const btnNotify = document.getElementById('btnNotify');
+        function updateNotifyUI() { if(btnNotify) { btnNotify.style.opacity = notificationsEnabled ? '1' : '0.5'; btnNotify.querySelector('svg').style.fill = notificationsEnabled ? 'var(--accent)' : '#555'; } }
+        function requestNotifyPermission() { 
+            if (!("Notification" in window)) { alert("Tu navegador no soporta notificaciones web."); return; } 
+            if (Notification.permission === "granted") notificationsEnabled = true; 
+            else if (Notification.permission !== "denied") Notification.requestPermission().then(p => { notificationsEnabled = (p === "granted"); safeSet('notify_enabled', notificationsEnabled); }); 
+            updateNotifyUI(); 
+        }
+        function showSongNotification(title, artist, cover) { 
+            if (!notificationsEnabled) return; 
+            const toast = document.createElement('div'); toast.className = 'toast-notification'; 
+            toast.innerHTML = `<img src="${cover || DEFAULT_COVER}" onerror="this.src='${DEFAULT_COVER}'"><div class="toast-text"><strong>${title}</strong><span>${artist}</span></div>`; 
+            document.body.appendChild(toast); requestAnimationFrame(() => toast.classList.add('show')); 
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 500); }, 5000); 
+            if ("Notification" in window && Notification.permission === "granted") new Notification(`🎵 Ahora suena: ${title}`, { body: `🎤 ${artist}`, icon: cover || DEFAULT_COVER, tag: title }); 
+        }
+        if(btnNotify) btnNotify.addEventListener('click', e => { e.stopPropagation(); requestNotifyPermission(); });
+
+        // === LOCUTORES: EN VIVO ===
+        function updateOnAirStatus() {
+            const currentMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+            document.querySelectorAll('.locutor-card').forEach(card => {
+                const [sH, sM] = card.dataset.start.split(':').map(Number); const [eH, eM] = card.dataset.end.split(':').map(Number);
+                const sMin = sH * 60 + sM; const eMin = eH * 60 + eM;
+                card.classList.toggle('on-air', sMin < eMin ? (currentMinutes >= sMin && currentMinutes < eMin) : (currentMinutes >= sMin || currentMinutes < eMin));
+            });
+        }
+
+        // === NAV & INIT ===
+        document.querySelectorAll('.nav-link').forEach(l => {
+            l.addEventListener('click', e => {
+                e.preventDefault(); e.stopPropagation();
+                document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));
+                document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+                l.classList.add('active'); document.getElementById(l.dataset.section).classList.add('active');
+                if(l.dataset.section==='noticias') fetchRSSNews();
+                window.scrollTo({top:0, behavior:'smooth'});
+            });
+        });
+
+        window.addEventListener('load', () => {
+            updateNotifyUI(); updateOnAirStatus(); setInterval(updateOnAirStatus, 60000);
+            if (!loadVideosFromCache()) renderPeruvianVideos();
+            setInterval(() => { if(document.getElementById('videos') && document.getElementById('videos').classList.contains('active')) renderPeruvianVideos(); }, 600000);
+            fetchMetadata(); togglePlay(); setTimeout(fetchRSSNews, 1000);
+        });
+        
+        // Compatibilidad: Resume audio al volver a la pestaña
+        document.addEventListener('visibilitychange', () => { if(!document.hidden && audioCtx && audioCtx.state === 'suspended' && isPlaying) audioCtx.resume(); });
+        
+        document.getElementById('btnMaster').addEventListener('click', e=>{e.stopPropagation();togglePlay()});
+        document.getElementById('btnMini').addEventListener('click', e=>{e.stopPropagation();togglePlay()});
+        setInterval(fetchMetadata, 10000);
+    </script>
+</body>
+</html>
